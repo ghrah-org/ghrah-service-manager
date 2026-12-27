@@ -1,6 +1,6 @@
 # Service Manager 独立交付和启动输入 v1
 
-管理器由自己的 mei 配方构建。当前目标为 Linux x86_64，系统包 0.1.0-alpha.0 修订 6 要求 Kernel 0.1.0-alpha.0 修订 4。两者的 Python wheel 均为 0.1.0a0，使用 CPython 3.15.2。配对依据是系统包修订和回执内的文件摘要，仅凭 wheel 文件名无法区分旧组合。
+管理器由自己的 [mei 配方](../ghrah/recipe.toml)构建。当前目标为 Linux x86_64，系统包 0.1.0-alpha.0 修订 14 要求 Kernel 0.1.0-alpha.0 修订至少为 4。当前验收固定修订 4 的 SDK。两者的 Python wheel 均为 0.1.0a0，使用 CPython 3.15.2。配对依据是系统包修订和回执内的文件摘要，仅凭 wheel 文件名无法区分旧组合。
 
 ## 离线构建
 
@@ -12,6 +12,10 @@ uv run --no-project --offline --python 3.15.2 python -I -B tools/deliver.py \
 ```
 
 输出使用新目录。脚本接受已锁定的 Kernel 仅 Python 回执或联合回执，核对两份制品，构建系统包，在空环境安装两个 wheel 并执行服务预检、启动输入和逐文件验证。全部通过后才公布 `receipt.json`、mei 的 `build.json`、系统包、wheel、`inputs/` 和 `rules/`。未提交试构建须加 `--development`。
+
+交付后在输出目录执行 `sha256sum -c SHA256SUMS`。回执的 `packages` 记录归档摘要、大小、版本和直接依赖，`files` 还记录启动样本、离线规则与 wheel。构建前后检查提交，打包时核对离线模式、来源与归档，禁止用不同内容覆盖已登记的修订。
+
+交付脚本的 `STANDALONE` 列表指定可在只有管理器和 Kernel 的安装环境中运行的测试和夹具。跨组件测试另需对应的发行组合或源码夹具。在 Linux 的 Subject Project 三服务安装代中，以 `GHRAH_SUBJECT_PROJECT_PLAN` 指向该代的 `runtime-plan.json`，用代内解释器和隔离的 pytest 依赖运行 `tests/test_subject_project_release.py`。无该输入时跳过的测试不能记为联验通过。原生入口另见[原生内核与服务图](runtime.md#验证原生内核与服务图)。
 
 提供 `--mei "$MEI" --toolchain "$TOOLCHAIN"` 可同时只读核对两个下游仓。单独复核可以在已安装管理器 wheel 的环境运行下列命令。
 
@@ -48,4 +52,4 @@ environment = ["GHRAH_SUBJECT_LOG_LEVEL"]
 
 ## 兼容与切回
 
-独立配方只收录 `src/ghrah_service_manager/`。工作区的旧组合另有 `ghrah_service_manager_legacy`，仅供未声明新输入的旧入口使用。新声明出错不会退回旧解释器。独立 wheel 缺少旧适配器时明确拒绝旧入口。应用完成旧配置回读和跨服务联验前，继续为完整发行版锁定旧组合。回退时一并恢复配套的管理器、mei 和工具链，保留实例数据及配置。
+独立配方与直接构建的 wheel 均只收录 `src/ghrah_service_manager/`。旧适配器 `ghrah_service_manager_legacy` 仅供历史对照。新声明出错时拒绝启动。旧版应用未申请启动输入时，应继续使用已验收的配套旧组合。升级和回退按系统包修订及摘要选择配套的项目应用、管理器、mei 和工具链，保留实例数据、开机覆盖和运行意图。原生内核另按运行计划核验，不自动切换实现。

@@ -14,6 +14,23 @@ from pathlib import Path
 from zipfile import ZipFile
 
 PROJECT = Path(__file__).resolve().parents[1]
+PACKAGE = "ghrah-service-manager"
+RELEASES = {
+    ("0.1.0-alpha.0", 14): "7e17a6b25b88bcd694a5f0fb87115b4b245c26fafe8731a0e309dce74ff64769",
+}
+STANDALONE = (
+    "fixture_manifest",
+    "test_release_files",
+    "test_service_preflight",
+    "test_launch_inputs",
+    "test_kernel_entry",
+    "test_native_kernel",
+    "test_agent_intents",
+    "test_control_protocols",
+    "test_service_policy",
+    "test_service_graph",
+    "test_observer_plan",
+)
 KERNEL_RECEIPTS = {
     "810d0baf39a7c2dc0029ea430d7382b620234c683f45cf509620f4e1932cd267",
     "3344a6a81d4ca9ac5ef8b27546d1dea1d9bd56f15a3bc3e5b29f8e3ea76b298f",
@@ -86,10 +103,11 @@ def _verify(work: Path, output: Path, wheel: Path, kernel: Path, args: argparse.
     )
     tests = work / "tests"
     tests.mkdir()
-    for name in ("test_release_files", "test_service_preflight", "test_launch_inputs"):
+    for name in STANDALONE:
         shutil.copyfile(PROJECT / f"tests/{name}.py", tests / f"{name}.py")
     shutil.copytree(PROJECT / "tests/fixtures", tests / "fixtures")
-    _run(work, py, "-I", "-B", "-m", "pytest", "-q", "-W", "error", tests)
+    shutil.copyfile(PROJECT / "pyproject.toml", work / "pyproject.toml")
+    _run(work, py, "-I", "-B", "-m", "pytest", "-q", "-W", "error", "-ra", tests)
     shutil.copytree(tests / "fixtures", output / "inputs")
     flags = []
     if args.mei:
@@ -125,9 +143,7 @@ def main() -> None:
         os.environ.pop(name, None)
     os.environ.update(UV_OFFLINE="1", UV_PYTHON_DOWNLOADS="never", SOURCE_DATE_EPOCH="315532800")
     source = None if args.development else _commit()
-    recipe = tomllib.loads((PROJECT / "ghrah/recipe.toml").read_text())["packages"][
-        "ghrah-service-manager"
-    ]
+    recipe = tomllib.loads((PROJECT / "ghrah/recipe.toml").read_text())["packages"][PACKAGE]
     kernel, archive = _kernel(args.kernel.resolve(), recipe)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with (
@@ -143,10 +159,19 @@ def main() -> None:
         info = json.loads((build / "build.json").read_bytes())
         (package,) = (build / "archives").glob("*.ghpkg")
         (wheel,) = (build / "stage/lib/service-manager").glob("*.whl")
-        if info["target"] != "linux-x86_64" or info["source_mode"] != (
-            "commit" if source else "development"
+        if (
+            info["target"] != "linux-x86_64"
+            or not info["offline"]
+            or info["source_mode"] != ("commit" if source else "development")
+            or (source and {item["commit"] for item in info["sources"].values()} != {source})
         ):
-            raise ValueError("构建目标或来源模式不符")
+            raise ValueError("构建目标、离线模式或来源不符")
+        item = {"file": package.name, "size": package.stat().st_size, "sha256": _sha(package)}
+        if info["archives"] != {PACKAGE: item}:
+            raise ValueError("系统包与构建回执不符")
+        pin = RELEASES.get((recipe["version"], recipe["revision"]))
+        if pin and pin != item["sha256"]:
+            raise ValueError("已交付修订的内容发生变化，请提高修订号")
         with ZipFile(wheel) as zipfile:
             if not any(".dist-info/licenses/" in name for name in zipfile.namelist()):
                 raise ValueError("wheel 缺少许可证")
@@ -163,6 +188,9 @@ def main() -> None:
             "revision": recipe["revision"],
             "target": info["target"],
             "requires": recipe["requires"],
+            "packages": {
+                PACKAGE: {**item, **{k: recipe[k] for k in ("version", "revision", "requires")}}
+            },
             "kernel_receipt_sha256": _sha(args.kernel / "receipt.json"),
             "kernel_package_sha256": _sha(archive),
             "kernel_wheel_sha256": _sha(kernel),
@@ -174,6 +202,10 @@ def main() -> None:
             },
         }
         (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+        sums = receipt["files"] | {"receipt.json": _sha(output / "receipt.json")}
+        (output / "SHA256SUMS").write_text(
+            "".join(f"{sums[name]}  {name}\n" for name in sorted(sums)), encoding="utf-8"
+        )
         output.rename(dest)
 
 

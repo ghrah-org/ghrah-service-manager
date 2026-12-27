@@ -2,7 +2,7 @@
 name = "ghrah-service-manager"
 version = "0.1.0a0"
 description = "ghrah 系统引导与服务生命周期管理"
-readme = "README.md"
+readme = "docs/runtime.md"
 requires-python = "==3.15.*"
 dependencies = [
     "ghrah-kernel==0.1.0a0",
@@ -21,7 +21,11 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ghrah_service_manager", "src/ghrah_service_manager_legacy"]
+packages = ["src/ghrah_service_manager"]
 
 [tool.hatch.build.targets.sdist]
 exclude = ["**/__pycache__", "**/.pytest_cache", "**/.mypy_cache", "**/.ruff_cache"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

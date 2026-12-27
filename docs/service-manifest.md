@@ -101,8 +101,8 @@ definition = "notes"
 开发期可用 `mei check --service-manifest services/notes.toml`。mei 随包交付规则副本，工具链固定相同的版本及摘要。变更后，在本仓根目录使用当前管理器的开发环境，指定两仓的源码根目录。缺省只比对，更新副本时增加 `--write`。共享基础类型有差异时须先核对三类声明，导出命令不会覆盖此文件。
 
 ```sh
-uv run --no-sync python ghrah-service-manager/tools/export_service_contract.py \
-  --mei ../mei --toolchain ../ghrah-toolchain
+python -I tools/export_service_contract.py \
+  --mei "$MEI" --toolchain "$TOOLCHAIN"
 ```
 
 运行时无需安装 mei。候选代预检和正常启动都先核对制品，再读取本代普通服务和模板的定义。入口与配置按所属组件的制品键解析。对照角色、类别、动作、策略、依赖槽、导入及发布时，保持发行版对实例、命名路径、部署设置和显式授权的选择。导入投影与自动授权按定义重新推导。Observer 发布描述必须唯一匹配一个特性。计划缺少证据或有歧义时拒绝启动。运行计划没有保存原始发行版的完整显式选择，仍需在交付时用发行版源码复算。

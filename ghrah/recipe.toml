@@ -6,7 +6,7 @@ targets = ["linux-x86_64"]
 kind = "local"
 path = "."
 include = [
-    "pyproject.toml", "README.md", "LICENSES/", "src/ghrah_service_manager/",
+    "pyproject.toml", "docs/runtime.md", "LICENSES/", "src/ghrah_service_manager/",
     "uv-build-constraints.txt",
 ]
 

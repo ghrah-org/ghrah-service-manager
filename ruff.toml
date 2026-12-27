@@ -1,0 +1,7 @@
+target-version = "py315"
+line-length = 100
+# 沿用已交付版本的导入分组，ghrah 与其他已安装包按名称排列。
+src = ["."]
+
+[lint]
+select = ["E", "F", "I", "N", "W", "UP"]
