@@ -21,6 +21,7 @@ RELEASES = {
 STANDALONE = (
     "fixture_manifest",
     "test_release_files",
+    "test_delivery_kernel",
     "test_service_preflight",
     "test_launch_inputs",
     "test_kernel_entry",
@@ -32,8 +33,8 @@ STANDALONE = (
     "test_observer_plan",
 )
 KERNEL_RECEIPTS = {
-    "810d0baf39a7c2dc0029ea430d7382b620234c683f45cf509620f4e1932cd267",
-    "3344a6a81d4ca9ac5ef8b27546d1dea1d9bd56f15a3bc3e5b29f8e3ea76b298f",
+    "f157ff7e02256dfdaafdb4aa7c0f913fcc9ab3f55532a698ce04961c93b10fdd",
+    "c90826698afb9e26a47b7ef849cab997df903444d4dfed5e1be022994dac0d46",
 }
 
 
@@ -48,10 +49,14 @@ def _kernel(folder: Path, recipe: dict) -> tuple[Path, Path]:
         raise ValueError("Kernel 回执摘要不匹配")
     data = json.loads(receipt.read_bytes())
     kernel = data["kernel"]
-    if recipe["requires"] != [
-        {"id": "ghrah-kernel", "version": "=" + kernel["version"], "revision": kernel["revision"]}
-    ]:
-        raise ValueError("管理器要求与 Kernel 修订不匹配")
+    # 回执锁定本次构建输入，配方的 revision 只规定运行时的最低修订。
+    (requirement,) = recipe["requires"]
+    if (
+        requirement["id"] != "ghrah-kernel"
+        or requirement["version"] != "=" + kernel["version"]
+        or requirement["revision"] > kernel["revision"]
+    ):
+        raise ValueError("Kernel 制品不满足管理器的运行依赖")
     paths = []
     for suffix in (".whl", ".ghpkg"):
         (name,) = (name for name in data["files"] if name.endswith(suffix))
@@ -105,6 +110,8 @@ def _verify(work: Path, output: Path, wheel: Path, kernel: Path, args: argparse.
     tests.mkdir()
     for name in STANDALONE:
         shutil.copyfile(PROJECT / f"tests/{name}.py", tests / f"{name}.py")
+    (work / "tools").mkdir()
+    shutil.copyfile(__file__, work / "tools/deliver.py")
     shutil.copytree(PROJECT / "tests/fixtures", tests / "fixtures")
     shutil.copyfile(PROJECT / "pyproject.toml", work / "pyproject.toml")
     _run(work, py, "-I", "-B", "-m", "pytest", "-q", "-W", "error", "-ra", tests)
