@@ -13,7 +13,9 @@ TYPES = "schemas/toml-types-v1.json"
 
 def _outputs(source: Path, digest: str) -> dict[str, str]:
     pin = (
+        # REUSE-IgnoreStart
         "# SPDX-License-Identifier: Apache-2.0\n"
+        # REUSE-IgnoreEnd
         "# 由服务管理器 export_service_contract.py 生成，请勿手改。\n"
         f"SCHEMA_VERSION = {contract.SCHEMA_VERSION}\n"
         f'SHA256 = "{digest}"\n'

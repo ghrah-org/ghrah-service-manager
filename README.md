@@ -21,3 +21,9 @@ uv run --no-project --offline --python 3.15.2 python -I -B tools/deliver.py \
 - [实例管理与原生内核验证](docs/runtime.md)说明开机策略、运行意图、控制命令和原生进程验证。
 - [服务声明规范](docs/service-manifest.md)说明服务契约和离线规则的维护方式。
 - [开发约定](AGENTS.md)列出仓库边界及修改后的检查项。
+
+## 许可与署名
+
+本仓项目源码采用 [Apache-2.0](LICENSE)。[REUSE.toml](REUSE.toml) 沿用原仓的版权声明，文件头和相邻 `.license` 文件中的明确标注优先。外部依赖和随附材料各自保留上游许可。
+
+本仓的 Git 历史保留了 chenxya、AndrewY 的署名。完整贡献记录见 `git log`。此处按历史记录致谢，版权归各自权利人所有。

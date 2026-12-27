@@ -1,0 +1,15 @@
+version = 1
+
+# 沿用原仓的版权声明。文件头或相邻 .license 中的明确标注优先。
+# 历史贡献署名见 README。新增外部材料须按其来源单独标注。
+[[annotations]]
+path = [
+    ".gitignore", "*.md", "*.toml",
+    "ghrah/*.toml", "docs/*.md", "uv-build-constraints.txt",
+    "src/ghrah_service_manager/**.py", "src/ghrah_service_manager/schemas/*.json",
+    "src/ghrah_service_manager_legacy/**.py", "tests/**.py",
+    "tests/fixtures/*.toml", "tests/fixtures/*.json", "tools/*.py", "tools/test-linux-x86_64.txt",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 chenxya <chenxya@ghrah.org>"
+SPDX-License-Identifier = "Apache-2.0"
