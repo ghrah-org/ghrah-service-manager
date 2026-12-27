@@ -1,6 +1,6 @@
 # Service Manager 独立交付和启动输入 v1
 
-管理器由自己的 [mei 配方](../ghrah/recipe.toml)构建。当前目标为 Linux x86_64，系统包 0.1.0-alpha.0 修订 14 要求 Kernel 0.1.0-alpha.0 修订至少为 4。当前验收固定修订 4 的 SDK。两者的 Python wheel 均为 0.1.0a0，使用 CPython 3.15.2。配对依据是系统包修订和回执内的文件摘要，仅凭 wheel 文件名无法区分旧组合。
+管理器由自己的 [mei 配方](../ghrah/recipe.toml)构建。当前目标为 Linux x86_64，系统包 0.1.0-alpha.0 修订 14 要求 Kernel 0.1.0-alpha.0 修订至少为 4。独立构建固定修订 5 的 SDK，接受该批次的联合回执或仅 Python 回执。运行依赖仍允许修订 4，以便旧实例兼容回读。两者的 Python wheel 均为 0.1.0a0，使用 CPython 3.15.2。配对依据是系统包修订和回执内的文件摘要，仅凭 wheel 文件名无法区分旧组合。
 
 ## 离线构建
 
