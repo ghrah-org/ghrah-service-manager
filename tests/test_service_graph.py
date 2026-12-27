@@ -62,6 +62,49 @@ def manager():
     )
 
 
+async def test_cold_registration_reuses_exact_domain_and_key(manager):
+    client = manager.client
+    client.register.side_effect = [
+        RemoteError(ErrorRecord("RPC_TIMEOUT", "等待服务导入")),
+        {"scheme_handles": {}},
+    ]
+    await manager.start("base")
+    client.spawn.assert_awaited_once()
+    first, second = client.register.await_args_list
+    assert first == second
+    assert first.args == ("base:1", [], "initial")
+    await manager.stop("base")
+
+
+@pytest.mark.parametrize(("code", "count"), [("RPC_TIMEOUT", 2), ("CONTRACT_MISMATCH", 1)])
+async def test_registration_replay_is_bounded_and_timeout_only(manager, code, count):
+    client = manager.client
+    client.register.side_effect = RemoteError(ErrorRecord(code, "注册失败"))
+    with pytest.raises(RemoteError) as error:
+        await manager.start("base")
+    assert error.value.code == code
+    client.spawn.assert_awaited_once()
+    assert client.register.await_count == count
+    assert "base" not in manager._running
+
+
+async def test_boot_preserves_failed_service_and_code(manager):
+    manager.client.register.side_effect = RemoteError(ErrorRecord("RPC_TIMEOUT", "等待超时"))
+    with pytest.raises(RuntimeError, match="base 启动失败 RPC_TIMEOUT"):
+        await manager.boot(("base",), agent_subject=None)
+
+
+async def test_cancelled_registration_does_not_replay(manager):
+    def cancel(*args):
+        manager._graph.reservations["base"].cancelled = True
+        raise RemoteError(ErrorRecord("RPC_TIMEOUT", "等待超时"))
+
+    manager.client.register.side_effect = cancel
+    with pytest.raises(RuntimeError, match="服务启动已取消"):
+        await manager.start("base")
+    manager.client.register.assert_awaited_once()
+
+
 async def test_dependency_is_reserved_before_spawn_and_held_until_reaped(manager):
     await manager.start("base")
     spawn, kill = manager.client.spawn.side_effect, manager.client.kill.side_effect

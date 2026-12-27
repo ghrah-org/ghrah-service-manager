@@ -7,6 +7,7 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from ghrah_kernel.client import RemoteError
 from ghrah_kernel.process_reconciliation import Launch, not_created
 
 from .bindings import BindingBatch
@@ -94,7 +95,15 @@ async def activate(
 ) -> None:
     """完成一次域登记、业务就绪和有条件的命名发布。"""
     instance.registration_pending = True
-    record = await manager.client.register(instance.domain_id, service.schemes, "initial")
+    # 冷启动导入可能超过单次 RPC 等待时间。只重放同域、同方案和同一注册键，
+    # 仍受本次服务启动期限约束，不重启进程，也不重试后续业务动作。
+    try:
+        record = await manager.client.register(instance.domain_id, service.schemes, "initial")
+    except RemoteError as exc:
+        if exc.code != "RPC_TIMEOUT":
+            raise
+        manager._graph.check(key)
+        record = await manager.client.register(instance.domain_id, service.schemes, "initial")
     instance.handles = record["scheme_handles"].copy()
     instance.registration_pending = False
     manager._graph.check(key)

@@ -16,6 +16,7 @@ from zipfile import ZipFile
 PROJECT = Path(__file__).resolve().parents[1]
 PACKAGE = "ghrah-service-manager"
 RELEASES = {
+    ("0.1.0-alpha.0", 15): "b50862d56483a84f2af31d808ac626de4d75ac61a230d48bb6e3a1b93ba0cd30",
     ("0.1.0-alpha.0", 14): "7e17a6b25b88bcd694a5f0fb87115b4b245c26fafe8731a0e309dce74ff64769",
 }
 STANDALONE = (

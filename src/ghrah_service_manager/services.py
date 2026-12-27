@@ -8,6 +8,7 @@ import asyncio
 from copy import deepcopy
 from types import MappingProxyType
 
+from ghrah_kernel.client import RemoteError
 from ghrah_kernel.kernel_client import KernelClient
 from ghrah_kernel.process_reconciliation import supervision_snapshot
 
@@ -77,7 +78,10 @@ class ServiceManager:
             if key != self.agent_template
         )
         for key in initial:
-            await self.start(key)
+            try:
+                await self.start(key)
+            except RemoteError as exc:
+                raise RuntimeError(f"{key} 启动失败 {exc.code}：{exc}") from exc
             if key == self._names:
                 await self._reserve_paths()
         if agent_subject is not None:
