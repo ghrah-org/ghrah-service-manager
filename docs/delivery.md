@@ -1,12 +1,12 @@
 # Service Manager 独立交付和启动输入 v1
 
-管理器由自己的 [mei 配方](../ghrah/recipe.toml)构建。当前目标为 Linux x86_64，系统包 0.1.0-alpha.0 修订 15 要求 Kernel 0.1.0-alpha.0 修订至少为 4。独立构建固定修订 5 的 SDK，接受该批次的联合回执或仅 Python 回执。运行依赖仍允许修订 4，以便旧实例兼容回读。两者的 Python wheel 均为 0.1.0a0，使用 CPython 3.15.2。配对依据是系统包修订和回执内的文件摘要，仅凭 wheel 文件名无法区分旧组合。
+管理器由自己的 [mei 配方](../ghrah/recipe.toml)构建。独立交付脚本使用 Linux x86_64，系统包 0.1.0-alpha.0 修订 15 要求 Kernel 0.1.0-alpha.0 修订至少为 4。独立构建固定修订 5 的 SDK，接受该批次的联合回执或仅 Python 回执。运行依赖仍允许修订 4，以便旧实例兼容回读。两者的 Python wheel 均为 0.1.0a0，使用 CPython 3.15.2。配对依据是系统包修订和回执内的文件摘要，仅凭 wheel 文件名无法区分旧组合。
 
 修订 15 在服务进程首次登记方案时，对内核返回的 `RPC_TIMEOUT` 最多重发一次。重发沿用原域、方案、注册键和启动期限，并先确认本次启动仍有效。其他错误、取消、后续业务操作均不重试。启动最终失败时保留服务名和远端错误码。
 
 ## 离线构建
 
-在只检出本工程的干净 Git 目录执行下列命令。`KERNEL` 指向含回执、wheel 和系统包的 Kernel 交付目录。`WHEELS` 指向本地 Python 依赖目录。将 uv、python3.15、mei 和 Bubblewrap 加入 PATH。预先准备 `uv-build-constraints.txt` 与 `tools/test-linux-x86_64.txt` 所列的离线依赖和构建缓存。
+在只检出本工程的干净 Git 目录执行下列命令。`KERNEL` 指向含回执、wheel 和系统包的 Kernel 交付目录。`WHEELS` 指向本地 Python 依赖目录。将 uv、python3.15、mei、MXC 1.3.0 的 `lxc-exec` 和 Bubblewrap 加入 PATH。预先准备 `uv-build-constraints.txt` 与 `tools/test-linux-x86_64.txt` 所列的离线依赖和构建缓存。
 
 ```sh
 uv run --no-project --offline --python 3.15.2 python -I -B tools/deliver.py \

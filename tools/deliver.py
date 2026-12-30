@@ -13,6 +13,7 @@ import tomllib
 from pathlib import Path
 from zipfile import ZipFile
 
+TARGET = "linux-x86_64"
 PROJECT = Path(__file__).resolve().parents[1]
 PACKAGE = "ghrah-service-manager"
 RELEASES = {
@@ -163,12 +164,12 @@ def main() -> None:
         output.mkdir()
         build = work / "build"
         flags = ["--development"] if args.development else []
-        _run(work, "mei", "recipe", "build", PROJECT, "--out", build, *flags)
+        _run(work, "mei", "recipe", "build", PROJECT, "--target", TARGET, "--out", build, *flags)
         info = json.loads((build / "build.json").read_bytes())
         (package,) = (build / "archives").glob("*.ghpkg")
         (wheel,) = (build / "stage/lib/service-manager").glob("*.whl")
         if (
-            info["target"] != "linux-x86_64"
+            info["target"] != TARGET
             or not info["offline"]
             or info["source_mode"] != ("commit" if source else "development")
             or (source and {item["commit"] for item in info["sources"].values()} != {source})

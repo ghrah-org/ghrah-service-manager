@@ -1,6 +1,6 @@
 kind = "packaging"
 schema = 3
-targets = ["linux-x86_64"]
+targets = ["linux-x86_64", "windows-x86_64"]
 
 [sources.main]
 kind = "local"
